@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes } from 'react';
+
 import type { CountryCode } from 'libphonenumber-js';
 
 export type Region =
@@ -69,6 +70,7 @@ export interface IPhoneNumberState {
 }
 
 export interface IUsePhoneInputProps {
+  maxLength?: number;
   format: NumberFormat;
   initialCountry?: ICountry;
   initialValue?: PhoneNumber;

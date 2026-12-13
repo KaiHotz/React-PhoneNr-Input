@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vite-plus/test';
 
-import { usePhonenumber } from './usePhonenumber';
 import { allCountries } from '../utils';
+import { usePhonenumber } from './usePhonenumber';
 
 describe('usePhonenumber', () => {
   describe('INTERNATIONAL', () => {
@@ -29,7 +29,7 @@ describe('usePhonenumber', () => {
     });
     describe('With intial Country', () => {
       it('should have initial country', () => {
-        const expected = allCountries[121];
+        const expected = allCountries.find((country) => country.iso2 === 'DE');
         const { result } = renderHook(() => usePhonenumber({ format: 'INTERNATIONAL', initialCountry: expected }));
 
         expect(result.current.country).toBe(expected);
@@ -44,5 +44,39 @@ describe('usePhonenumber', () => {
         expect(result.current.phoneNumber).toBe(expected);
       });
     });
+  });
+});
+
+describe('country resolution', () => {
+  it('preserves compatible selections for shared prefixes and clears unrelated ones', () => {
+    const { result } = renderHook(() => usePhonenumber({ format: 'INTERNATIONAL' }));
+    act(() => result.current.onSelect('CA'));
+    act(() => {
+      result.current.onInputChange('+1');
+    });
+    expect(result.current.country?.iso2).toBe('CA');
+    act(() => {
+      result.current.onInputChange('+14155552671');
+    });
+    expect(result.current.country?.iso2).toBe('US');
+    act(() => {
+      result.current.onInputChange('+');
+    });
+    expect(result.current.country).toBeUndefined();
+  });
+
+  it('uses object metadata for national numbers and retains the country when cleared', () => {
+    const { result } = renderHook(() =>
+      usePhonenumber({
+        format: 'NATIONAL',
+        initialValue: { country: { iso2: 'US', name: 'United States' }, phoneNumber: '4155552671' },
+      }),
+    );
+    expect(result.current.phoneNumber).toBe('(415) 555-2671');
+    act(() => {
+      result.current.onInputChange('');
+    });
+    expect(result.current.phoneNumber).toBe('');
+    expect(result.current.country?.iso2).toBe('US');
   });
 });

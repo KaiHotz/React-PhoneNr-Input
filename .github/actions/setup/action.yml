@@ -1,0 +1,27 @@
+name: Set up project
+description: Install Node.js and dependencies using the repository's Yarn release
+inputs:
+  registry-url:
+    description: Registry for npm publishing
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '26.x'
+        package-manager-cache: false
+        registry-url: ${{ inputs.registry-url }}
+
+    - name: Use the checked-in Yarn release
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/yarn-bin"
+        install -m 755 .yarn/releases/yarn-*.cjs "$RUNNER_TEMP/yarn-bin/yarn"
+        echo "$RUNNER_TEMP/yarn-bin" >> "$GITHUB_PATH"
+
+    - name: Install dependencies
+      shell: bash
+      run: yarn install --immutable

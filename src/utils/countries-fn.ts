@@ -1,85 +1,60 @@
-import { type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js';
+import { AsYouType, type CountryCode } from 'libphonenumber-js';
 
-import type { ICountry, NumberFormat, Region } from '../types';
+import type { ICountry, Region } from '../types';
 import { allCountries } from './allCountries';
 
-export const findCountryByCode = (code?: CountryCode) => allCountries.find((country) => country.iso2 === code);
+const countries = allCountries.filter((country) => !country.isAreaCode);
+const byCode = new Map(countries.map((country) => [country.iso2, country]));
+const byDialCode = new Map<string, ICountry | undefined>();
+let longestCode = 0;
 
-export const getCountryByDialCode = (phoneNumber: string) => {
-  let tel = phoneNumber;
+for (const { dialCode, iso2 } of allCountries) {
+  // Shared prefixes (e.g. +1) need an area code or an explicit selection.
+  byDialCode.set(dialCode, byDialCode.has(dialCode) ? undefined : byCode.get(iso2));
+  longestCode = Math.max(longestCode, dialCode.length);
+}
 
-  if (phoneNumber.startsWith('+00')) {
-    tel = phoneNumber.substring(5, 3);
-  } else if (phoneNumber.startsWith('+')) {
-    tel = phoneNumber.substring(6, 1);
-  } else if (phoneNumber.startsWith('00')) {
-    tel = phoneNumber.substring(5, 2);
-  } else {
-    tel = phoneNumber.substring(5, 0);
-  }
+export const findCountryByCode = (code?: CountryCode) => (code ? byCode.get(code) : undefined);
 
-  return allCountries.find((country) => country.dialCode.startsWith(`+${tel.replace(' ', '')}`));
-};
+const internationalDigits = (value: string) => '+' + value.replace(/\D/g, '').replace(/^00/, '');
 
-export const getCountriesByRegions = (regions: Region[] | Region): ICountry[] => {
-  if (typeof regions === 'string') {
-    return allCountries.filter((country) => country.regions.includes(regions));
-  }
-
-  return allCountries.filter((country) => regions.map((region) => country.regions.includes(region)).some((el) => el));
-};
-
-export const getInitialCountry = (defaultCountry?: CountryCode, preferredCountries?: CountryCode[], regions?: Region | Region[]) => {
-  if (defaultCountry) {
-    return findCountryByCode(defaultCountry);
-  }
-
-  if (preferredCountries) {
-    return findCountryByCode(preferredCountries[0]);
-  }
-
-  if (regions) {
-    return getCountriesByRegions(regions)[0];
+const matchDialCode = (digits: string) => {
+  for (let length = Math.min(digits.length, longestCode); length > 1; length--) {
+    const prefix = digits.slice(0, length);
+    if (byDialCode.has(prefix)) {
+      return byDialCode.get(prefix);
+    }
   }
 
   return undefined;
 };
 
-export const getCountryList = (preferredCountries?: CountryCode[], regions?: Region | Region[]) => {
-  if (preferredCountries) {
-    return preferredCountries.map((prefCountry) => findCountryByCode(prefCountry));
+export const getCountryByDialCode = (input: string | AsYouType) => {
+  const formatter = typeof input === 'string' ? new AsYouType() : input;
+  if (typeof input === 'string') {
+    formatter.input(internationalDigits(input));
   }
 
-  if (regions) {
-    return getCountriesByRegions(regions);
-  }
-
-  return allCountries;
+  return findCountryByCode(formatter.getCountry()) ?? matchDialCode(formatter.getChars());
 };
 
-export const formatNumber = (pohneNumber: string, format: NumberFormat, iso2: CountryCode) => {
-  let fromatedPhoneNumber = pohneNumber;
+const inRegions = (regions: Region[] | Region) => {
+  const requested = typeof regions === 'string' ? [regions] : regions;
 
-  if (format === 'INTERNATIONAL' && pohneNumber.length > 0) {
-    if (!fromatedPhoneNumber.startsWith('+')) {
-      fromatedPhoneNumber = `+${fromatedPhoneNumber}`;
-    }
-    if (fromatedPhoneNumber.startsWith('+00')) {
-      fromatedPhoneNumber = fromatedPhoneNumber.replace('00', '');
-    }
-    if (fromatedPhoneNumber.startsWith('00')) {
-      fromatedPhoneNumber = fromatedPhoneNumber.replace('00', '+');
-    }
+  return (country: ICountry) => requested.some((region) => country.regions.includes(region));
+};
+
+export const getCountryList = (preferredCountries?: CountryCode[], regions?: Region | Region[]) => {
+  if (preferredCountries) {
+    return Array.from(new Set(preferredCountries), findCountryByCode).filter((country): country is ICountry => !!country);
   }
 
-  const parsedPhoneNumber = parsePhoneNumberFromString(fromatedPhoneNumber, iso2);
+  return regions ? countries.filter(inRegions(regions)) : countries;
+};
 
-  try {
-    fromatedPhoneNumber = parsedPhoneNumber?.format(format) || '';
-  } catch (error) {
-    console.error(error);
-    fromatedPhoneNumber = fromatedPhoneNumber.replace(/^\s+|(?<!\s)\s+$/g, '');
-  }
+export const getCountryOptions = (defaultCountry?: CountryCode, preferredCountries?: CountryCode[], regions?: Region | Region[]) => {
+  const options = getCountryList(preferredCountries, regions);
+  const initialCountry = defaultCountry ? findCountryByCode(defaultCountry) : preferredCountries || regions ? options[0] : undefined;
 
-  return fromatedPhoneNumber;
+  return { options, initialCountry };
 };

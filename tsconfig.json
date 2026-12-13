@@ -2,14 +2,14 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "*": ["./*"]
+      "src/*": ["./src/*"]
     },
     "allowJs": true,
     "target": "ES2023",
     "module": "ESNext",
     "useDefineForClassFields": true,
     "lib": ["DOM", "DOM.Iterable", "ES2023"],
-    "types": ["node", "@testing-library/jest-dom", "vite/client"],
+    "types": ["node", "@testing-library/jest-dom/vitest", "vite/client"],
     "skipLibCheck": true,
     "sourceMap": true,
     "outDir": "dist",
@@ -17,7 +17,6 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "downlevelIteration": true,
     "verbatimModuleSyntax": true,
 
     "moduleResolution": "bundler",
@@ -28,6 +27,6 @@
     "jsx": "react-jsx",
     "strict": true
   },
-  "include": ["src", ".storybook", "vite.config.ts", "vite-env.d.ts", "eslint.config.js"],
+  "include": ["src", ".storybook", "vite.config.ts", "vitest.config.ts", "vitest.shims.d.ts", "setupTests.ts"],
   "exclude": ["node_modules"]
 }

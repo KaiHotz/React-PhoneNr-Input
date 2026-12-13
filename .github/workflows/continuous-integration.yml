@@ -1,26 +1,36 @@
-name: react-rollup-boilerplate
+name: Continuous Integration
 
 on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   continuous-integration:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
         with:
-          node-version: '24.x'
+          persist-credentials: false
+      - uses: ./.github/actions/setup
 
-      - name: Install dependencies
-        run: |
-          yarn install --immutable
+      - name: Check types, formatting, lint rules, and unit tests
+        run: yarn ci
 
-      - name: Run Continuous Integration
-        run: |
-          yarn ci
+      - name: Install headless Chromium
+        run: yarn playwright install --with-deps --only-shell chromium
+
+      - name: Test Storybook components
+        run: yarn test:storybook --run
+
+      - name: Build library and declarations
+        run: yarn build
+
+      - name: Verify server rendering of the built package
+        run: yarn test:package
