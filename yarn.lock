@@ -3605,13 +3605,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"immer@npm:^11.2.14":
-  version: 11.2.14
-  resolution: "immer@npm:11.2.14"
-  checksum: 10c0/c9db7a7662ae3843f6b494783496b1d1888c3865c74773ce3f9f8a84a56a322b9b1539ffd99e647c9be64d0801f01c00226bc8118a31b336b43710c4e41b2751
-  languageName: node
-  linkType: hard
-
 "immutable@npm:^5.1.5":
   version: 5.2.1
   resolution: "immutable@npm:5.2.1"
@@ -4855,7 +4848,6 @@ __metadata:
     clsx: "npm:^2.1.1"
     eslint: "npm:^10.17.0"
     eslint-plugin-storybook: "npm:^11.0.5"
-    immer: "npm:^11.2.14"
     jsdom: "npm:^31.2.0"
     libphonenumber-js: "npm:^1.13.18"
     playwright: "npm:^1.66.0"

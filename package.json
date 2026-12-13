@@ -42,6 +42,7 @@
     "ci": "yarn lint && yarn test:unit --watch=false",
     "test": "vp test --config ./vitest.config.ts",
     "test:unit": "vp test --config ./vitest.config.ts --project unit",
+    "test:package": "node --test tests/package.test.mjs",
     "test:storybook": "vp test --config ./vitest.config.ts --project storybook",
     "release": "yarn ci && yarn build && npm publish",
     "storybook": "storybook dev -p 6006",
@@ -55,7 +56,6 @@
   },
   "dependencies": {
     "clsx": "^2.1.1",
-    "immer": "^11.2.14",
     "libphonenumber-js": "^1.13.18",
     "react-country-flag": "^3.1.0"
   },

@@ -46,23 +46,26 @@ function App() {
 
 ## Props
 
-| Prop                 | Type                            | Default           | Description                                          |
-| -------------------- | ------------------------------- | ----------------- | ---------------------------------------------------- |
-| `onChange`           | `(value: PhoneNumber) => void`  | **required**      | Callback fired when the phone number changes         |
-| `defaultCountry`     | `CountryCode`                   | -                 | Default country code (e.g., 'US', 'GB')              |
-| `initialValue`       | `string`                        | -                 | Initial phone number value with country code         |
-| `preferredCountries` | `CountryCode[]`                 | -                 | List of countries to show at the top of the dropdown |
-| `regions`            | `Region[]`                      | -                 | Filter countries by region(s)                        |
-| `format`             | `'INTERNATIONAL' \| 'NATIONAL'` | `'INTERNATIONAL'` | Phone number format                                  |
-| `withCountryMeta`    | `boolean`                       | `false`           | Include country metadata in the returned value       |
-| `maxLength`          | `number`                        | `21`              | Maximum input length                                 |
-| `disabled`           | `boolean`                       | `false`           | Disable the input                                    |
-| `placeholder`        | `string`                        | -                 | Placeholder text                                     |
-| `className`          | `string`                        | -                 | Custom CSS class name                                |
-| `onFocus`            | `FocusEventHandler`             | -                 | Focus event handler                                  |
-| `onBlur`             | `FocusEventHandler`             | -                 | Blur event handler                                   |
+| Prop                 | Type                            | Default           | Description                                                  |
+| -------------------- | ------------------------------- | ----------------- | ------------------------------------------------------------ |
+| `onChange`           | `(value: PhoneNumber) => void`  | **required**      | Called on initialization and when the returned value changes |
+| `defaultCountry`     | `CountryCode`                   | -                 | Default country code (e.g., 'US', 'GB')                      |
+| `initialValue`       | `PhoneNumber`                   | -                 | Phone number string or previously returned metadata object   |
+| `preferredCountries` | `CountryCode[]`                 | -                 | Restrict the dropdown to these countries                     |
+| `regions`            | `Region \| Region[]`            | -                 | Filter countries by region(s)                                |
+| `format`             | `'INTERNATIONAL' \| 'NATIONAL'` | `'INTERNATIONAL'` | Phone number format                                          |
+| `withCountryMeta`    | `boolean`                       | `false`           | Include country metadata in the returned value               |
+| `maxLength`          | `number`                        | `21`              | Maximum input length                                         |
+| `readOnly`           | `boolean`                       | `false`           | Allow copying the number and lock country selection          |
+| `disabled`           | `boolean`                       | `false`           | Disable the input                                            |
+| `placeholder`        | `string`                        | -                 | Placeholder text                                             |
+| `className`          | `string`                        | -                 | Custom CSS class name                                        |
+| `onFocus`            | `FocusEventHandler`             | -                 | Focus event handler                                          |
+| `onBlur`             | `FocusEventHandler`             | -                 | Blur event handler                                           |
 
 Additional HTML input attributes are also supported via the spread operator.
+
+When restoring a saved national number, pass its country in `initialValue.country` or set `defaultCountry`. An explicit `+` or `00` prefix identifies an international number. Re-selecting the current country preserves the number. Selecting a different country starts a new number with its calling code.
 
 ## Advanced Examples
 
@@ -189,6 +192,7 @@ yarn build
 - `yarn start` - Start Storybook development server
 - `yarn build` - Build the library for production
 - `yarn test` - Run tests with Vitest
+- `yarn test:package` - Check server rendering after `yarn build`
 - `yarn lint` - Check types, formatting, and lint rules with TypeScript, Vite+, and Stylelint
 - `yarn lint:fix` - Fix linting issues automatically
 - `yarn check-types` - Run TypeScript type checking
@@ -202,7 +206,6 @@ This library supports all modern browsers. For older browsers, you may need to i
 
 - React and React DOM ^19.2.0 (including 19.3.1)
 - clsx - Conditional CSS classes
-- Immer - Immutable state updates
 - libphonenumber-js - Phone number parsing and validation
 - react-country-flag - Country flag components
 

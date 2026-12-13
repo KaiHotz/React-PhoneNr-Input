@@ -46,3 +46,29 @@ describe('usePhonenumber', () => {
     });
   });
 });
+
+describe('country resolution', () => {
+  it('preserves compatible selections for shared prefixes and clears unrelated ones', () => {
+    const { result } = renderHook(() => usePhonenumber({ format: 'INTERNATIONAL' }));
+    act(() => result.current.onSelect('CA'));
+    act(() => result.current.onInputChange('+1'));
+    expect(result.current.country?.iso2).toBe('CA');
+    act(() => result.current.onInputChange('+14155552671'));
+    expect(result.current.country?.iso2).toBe('US');
+    act(() => result.current.onInputChange('+'));
+    expect(result.current.country).toBeUndefined();
+  });
+
+  it('uses object metadata for national numbers and retains the country when cleared', () => {
+    const { result } = renderHook(() =>
+      usePhonenumber({
+        format: 'NATIONAL',
+        initialValue: { country: { iso2: 'US', name: 'United States' }, phoneNumber: '4155552671' },
+      }),
+    );
+    expect(result.current.phoneNumber).toBe('(415) 555-2671');
+    act(() => result.current.onInputChange(''));
+    expect(result.current.phoneNumber).toBe('');
+    expect(result.current.country?.iso2).toBe('US');
+  });
+});

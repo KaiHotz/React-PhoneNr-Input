@@ -1,119 +1,44 @@
-import { useEffect, useReducer } from 'react';
+import { useState } from 'react';
 
-import { produce } from 'immer';
-import { type CountryCode, findPhoneNumbersInText } from 'libphonenumber-js';
+import type { CountryCode } from 'libphonenumber-js';
 
-import type { IPhoneNumberState, IUsePhoneInputProps } from '../types';
-import { findCountryByCode, formatNumber, getCountryByDialCode } from '../utils/countries-fn';
-
-export const initialState: IPhoneNumberState = {
-  country: undefined,
-  phoneNumber: '',
-  showCountries: false,
-};
-
-interface IOnChange {
-  type: 'onChange';
-  payload: Partial<IPhoneNumberState>;
-}
-
-interface ISetShowCountries {
-  type: 'setShowCountries';
-  payload: boolean;
-}
-
-const phoneInputReducer = (state: IPhoneNumberState, action: IOnChange | ISetShowCountries) => {
-  switch (action.type) {
-    case 'onChange':
-      state = { ...state, ...action.payload };
-
-      return state;
-
-    case 'setShowCountries':
-      state.showCountries = action.payload;
-
-      return state;
-
-    default:
-      return state;
-  }
-};
+import type { IUsePhoneInputProps } from '../types';
+import { findCountryByCode } from '../utils/countries-fn';
+import { editNumber, resolveInitialNumber } from '../utils/phone-number';
 
 export const usePhonenumber = ({ initialValue, initialCountry, format }: IUsePhoneInputProps) => {
-  const reducer = produce(phoneInputReducer);
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const initialNumber = typeof initialValue === 'string' ? initialValue : initialValue?.phoneNumber;
+  const initialCode = typeof initialValue === 'object' ? initialValue?.country?.iso2 : undefined;
+  const defaultCountry = findCountryByCode(initialCode) ?? initialCountry;
   const isInternational = format === 'INTERNATIONAL';
 
-  useEffect(() => {
-    let payload = {
-      country: initialCountry,
-      phoneNumber: isInternational && initialCountry ? initialCountry.dialCode : '',
-    };
+  const initialize = () => {
+    const value = initialNumber
+      ? resolveInitialNumber(initialNumber, format, defaultCountry)
+      : { country: defaultCountry, phoneNumber: isInternational ? (defaultCountry?.dialCode ?? '') : '' };
 
-    if (initialValue && typeof initialValue === 'string') {
-      const metaData = findPhoneNumbersInText(initialValue);
-      const selectedCountry = findCountryByCode(metaData[0].number.country);
-      const formated = selectedCountry ? formatNumber(initialValue, format, selectedCountry.iso2) : initialValue;
+    return { initialNumber, defaultCountry, format, ...value };
+  };
 
-      payload = {
-        country: selectedCountry,
-        phoneNumber: formated.length > 0 ? formated : initialValue,
-      };
-    }
-
-    dispatch({
-      type: 'onChange',
-      payload,
-    });
-  }, [format, initialCountry, initialValue, isInternational]);
+  const [state, setState] = useState(initialize);
+  // Compare the seed values so equivalent object props preserve edits.
+  if (state.initialNumber !== initialNumber || state.defaultCountry !== defaultCountry || state.format !== format) {
+    setState(initialize());
+  }
 
   const onSelect = (countryCode: CountryCode) => {
-    const selectedCountry = findCountryByCode(countryCode);
-
-    dispatch({
-      type: 'onChange',
-      payload: {
-        country: selectedCountry,
-        phoneNumber: selectedCountry?.dialCode || '',
-        showCountries: false,
-      },
-    });
+    const country = findCountryByCode(countryCode);
+    if (country && country !== state.country) {
+      setState({ ...state, country, phoneNumber: country.dialCode });
+    }
   };
 
   const onInputChange = (value: string) => {
-    const formated = state.country ? formatNumber(value, format, state.country.iso2) : '';
-    const selectedCountry = getCountryByDialCode(formated.length > 0 ? formated : value);
-
-    dispatch({
-      type: 'onChange',
-      payload: {
-        country: isInternational && selectedCountry ? selectedCountry : state.country,
-        phoneNumber: formated.length > 0 ? formated : value,
-      },
-    });
+    const next = editNumber(value, state.phoneNumber, format, state.country);
+    if (next) {
+      setState({ ...state, ...next });
+    }
   };
 
-  const resetState = () => {
-    dispatch({
-      type: 'onChange',
-      payload: isInternational ? initialState : { phoneNumber: '' },
-    });
-  };
-
-  const setShowCountries = (show: boolean) => {
-    dispatch({
-      type: 'setShowCountries',
-      payload: show,
-    });
-  };
-
-  return {
-    country: state.country,
-    phoneNumber: state.phoneNumber,
-    showCountries: state.showCountries,
-    onSelect,
-    onInputChange,
-    setShowCountries,
-    resetState,
-  };
+  return { country: state.country, phoneNumber: state.phoneNumber, onSelect, onInputChange };
 };

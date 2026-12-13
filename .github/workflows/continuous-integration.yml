@@ -31,3 +31,6 @@ jobs:
 
       - name: Build library and declarations
         run: yarn build
+
+      - name: Verify server rendering of the built package
+        run: yarn test:package
