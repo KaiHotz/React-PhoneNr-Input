@@ -1,11 +1,11 @@
 import { type ChangeEvent, type FC, useEffect, useRef } from 'react';
-import cx from 'clsx';
-import { omit } from 'lodash';
-import FlagIcon from 'react-country-flag';
-import type { CountryCode } from 'libphonenumber-js';
 
-import { detectMobile, getCountryList, getInitialCountry, usePhonenumber } from '../utils';
+import cx from 'clsx';
+import type { CountryCode } from 'libphonenumber-js';
+import FlagIcon from 'react-country-flag';
+
 import type { IPhoneInputProps, PhoneNumber } from '../types';
+import { detectMobile, getCountryList, getInitialCountry, usePhonenumber } from '../utils';
 import './styles.scss';
 
 export const PhoneInput: FC<IPhoneInputProps> = ({
@@ -53,7 +53,7 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
     return (): void => {
       document.removeEventListener('mousedown', clickOutside);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -64,12 +64,12 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
     const data: PhoneNumber = withCountryMeta
       ? {
           phoneNumber,
-          country: country ? omit(country, ['hasAreaCodes', 'isAreaCode', 'dialCode', 'regions']) : null,
+          country: country ? { name: country.name, iso2: country.iso2 } : null,
         }
       : phoneNumber;
 
     onChange(data);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [country, phoneNumber, showCountries]);
 
   const handleToggleList = (): void => {

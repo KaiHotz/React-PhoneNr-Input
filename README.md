@@ -33,38 +33,34 @@ yarn add react-phonenr-input
 
 ```tsx
 import { useState } from 'react';
+
 import { PhoneInput } from 'react-phonenr-input';
 import 'react-phonenr-input/styles.css';
 
 function App() {
   const [phoneNumber, setPhoneNumber] = useState('');
 
-  return (
-    <PhoneInput
-      onChange={setPhoneNumber}
-      placeholder="+1 702 123 4567"
-    />
-  );
+  return <PhoneInput onChange={setPhoneNumber} placeholder="+1 702 123 4567" />;
 }
 ```
 
 ## Props
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `onChange` | `(value: PhoneNumber) => void` | **required** | Callback fired when the phone number changes |
-| `defaultCountry` | `CountryCode` | - | Default country code (e.g., 'US', 'GB') |
-| `initialValue` | `string` | - | Initial phone number value with country code |
-| `preferredCountries` | `CountryCode[]` | - | List of countries to show at the top of the dropdown |
-| `regions` | `Region[]` | - | Filter countries by region(s) |
-| `format` | `'INTERNATIONAL' \| 'NATIONAL'` | `'INTERNATIONAL'` | Phone number format |
-| `withCountryMeta` | `boolean` | `false` | Include country metadata in the returned value |
-| `maxLength` | `number` | `21` | Maximum input length |
-| `disabled` | `boolean` | `false` | Disable the input |
-| `placeholder` | `string` | - | Placeholder text |
-| `className` | `string` | - | Custom CSS class name |
-| `onFocus` | `FocusEventHandler` | - | Focus event handler |
-| `onBlur` | `FocusEventHandler` | - | Blur event handler |
+| Prop                 | Type                            | Default           | Description                                          |
+| -------------------- | ------------------------------- | ----------------- | ---------------------------------------------------- |
+| `onChange`           | `(value: PhoneNumber) => void`  | **required**      | Callback fired when the phone number changes         |
+| `defaultCountry`     | `CountryCode`                   | -                 | Default country code (e.g., 'US', 'GB')              |
+| `initialValue`       | `string`                        | -                 | Initial phone number value with country code         |
+| `preferredCountries` | `CountryCode[]`                 | -                 | List of countries to show at the top of the dropdown |
+| `regions`            | `Region[]`                      | -                 | Filter countries by region(s)                        |
+| `format`             | `'INTERNATIONAL' \| 'NATIONAL'` | `'INTERNATIONAL'` | Phone number format                                  |
+| `withCountryMeta`    | `boolean`                       | `false`           | Include country metadata in the returned value       |
+| `maxLength`          | `number`                        | `21`              | Maximum input length                                 |
+| `disabled`           | `boolean`                       | `false`           | Disable the input                                    |
+| `placeholder`        | `string`                        | -                 | Placeholder text                                     |
+| `className`          | `string`                        | -                 | Custom CSS class name                                |
+| `onFocus`            | `FocusEventHandler`             | -                 | Focus event handler                                  |
+| `onBlur`             | `FocusEventHandler`             | -                 | Blur event handler                                   |
 
 Additional HTML input attributes are also supported via the spread operator.
 
@@ -73,47 +69,31 @@ Additional HTML input attributes are also supported via the spread operator.
 ### With Initial Value
 
 ```tsx
-<PhoneInput
-  onChange={setPhoneNumber}
-  initialValue="+491761234112"
-/>
+<PhoneInput onChange={setPhoneNumber} initialValue="+491761234112" />
 ```
 
 ### With Default Country
 
 ```tsx
-<PhoneInput
-  onChange={setPhoneNumber}
-  defaultCountry="US"
-  placeholder="Enter phone number"
-/>
+<PhoneInput onChange={setPhoneNumber} defaultCountry="US" placeholder="Enter phone number" />
 ```
 
 ### With Preferred Countries
 
 ```tsx
-<PhoneInput
-  onChange={setPhoneNumber}
-  preferredCountries={['US', 'GB', 'DE', 'FR']}
-/>
+<PhoneInput onChange={setPhoneNumber} preferredCountries={['US', 'GB', 'DE', 'FR']} />
 ```
 
 ### Filter by Regions
 
 ```tsx
-<PhoneInput
-  onChange={setPhoneNumber}
-  regions={['europe', 'north-america']}
-/>
+<PhoneInput onChange={setPhoneNumber} regions={['europe', 'north-america']} />
 ```
 
 ### With Country Metadata
 
 ```tsx
-<PhoneInput
-  onChange={setPhoneNumber}
-  withCountryMeta
-/>
+<PhoneInput onChange={setPhoneNumber} withCountryMeta />
 ```
 
 When `withCountryMeta` is enabled, the onChange callback receives an object with the phone number and country information:
@@ -133,11 +113,7 @@ When `withCountryMeta` is enabled, the onChange callback receives an object with
 ### National Format
 
 ```tsx
-<PhoneInput
-  onChange={setPhoneNumber}
-  format="NATIONAL"
-  defaultCountry="US"
-/>
+<PhoneInput onChange={setPhoneNumber} format="NATIONAL" defaultCountry="US" />
 ```
 
 ## Types
@@ -145,29 +121,31 @@ When `withCountryMeta` is enabled, the onChange callback receives an object with
 ### PhoneNumber
 
 ```typescript
-type PhoneNumber = string | {
-  phoneNumber: string;
-  country: ICountry;
-}
+type PhoneNumber =
+  | string
+  | {
+      phoneNumber: string;
+      country: ICountry;
+    };
 ```
 
 ### Available Regions
 
 ```typescript
 type Region =
-  | "asia"
-  | "europe"
-  | "africa"
-  | "north-africa"
-  | "oceania"
-  | "america"
-  | "carribean"
-  | "south-america"
-  | "ex-ussr"
-  | "european-union"
-  | "middle-east"
-  | "central-america"
-  | "north-america"
+  | 'asia'
+  | 'europe'
+  | 'africa'
+  | 'north-africa'
+  | 'oceania'
+  | 'america'
+  | 'carribean'
+  | 'south-america'
+  | 'ex-ussr'
+  | 'european-union'
+  | 'middle-east'
+  | 'central-america'
+  | 'north-america';
 ```
 
 ## Styling
@@ -211,7 +189,7 @@ yarn build
 - `yarn start` - Start Storybook development server
 - `yarn build` - Build the library for production
 - `yarn test` - Run tests with Vitest
-- `yarn lint` - Run ESLint and Stylelint
+- `yarn lint` - Check types, formatting, and lint rules with TypeScript, Vite+, and Stylelint
 - `yarn lint:fix` - Fix linting issues automatically
 - `yarn check-types` - Run TypeScript type checking
 - `yarn ci` - Run all checks (lint + tests)
@@ -222,7 +200,9 @@ This library supports all modern browsers. For older browsers, you may need to i
 
 ## Dependencies
 
-- React 19.2.x
+- React and React DOM ^19.2.0 (including 19.3.1)
+- clsx - Conditional CSS classes
+- Immer - Immutable state updates
 - libphonenumber-js - Phone number parsing and validation
 - react-country-flag - Country flag components
 

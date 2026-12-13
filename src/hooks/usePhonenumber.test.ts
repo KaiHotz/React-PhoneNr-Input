@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vite-plus/test';
 
-import { usePhonenumber } from './usePhonenumber';
 import { allCountries } from '../utils';
+import { usePhonenumber } from './usePhonenumber';
 
 describe('usePhonenumber', () => {
   describe('INTERNATIONAL', () => {

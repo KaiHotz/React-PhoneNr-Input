@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
 import type { CountryCode } from 'libphonenumber-js';
+import { describe, expect, it } from 'vite-plus/test';
 
-import { findCountryByCode, getCountryByDialCode, getInitialCountry } from './countries-fn';
 import { allCountries } from './allCountries';
+import { findCountryByCode, getCountryByDialCode, getInitialCountry } from './countries-fn';
 
 describe('findCountryByCode', () => {
   describe('when passed iso2 as identifier', () => {

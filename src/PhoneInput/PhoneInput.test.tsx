@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import user from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { PhoneInput } from './PhoneInput';
 

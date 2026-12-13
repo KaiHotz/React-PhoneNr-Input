@@ -1,7 +1,7 @@
 import { type FC, useState } from 'react';
 
-import { PhoneInput } from './PhoneInput';
 import type { PhoneNumber } from '../types';
+import { PhoneInput } from './PhoneInput';
 
 export default {
   title: 'PhoneInput',
