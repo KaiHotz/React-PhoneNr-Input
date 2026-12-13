@@ -10,13 +10,13 @@ import './styles.scss';
 
 export const PhoneInput: FC<IPhoneInputProps> = ({
   className,
-  maxLength = 21,
+  maxLength,
   defaultCountry,
   preferredCountries,
   regions,
-  format = 'INTERNATIONAL',
+  format: inputFormat,
   initialValue,
-  withCountryMeta = false,
+  withCountryMeta,
   onChange,
   disabled,
   placeholder,
@@ -24,6 +24,7 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
   onBlur,
   ...rest
 }) => {
+  const format = inputFormat === undefined ? 'INTERNATIONAL' : inputFormat;
   const initialCountry = getInitialCountry(defaultCountry, preferredCountries, regions);
   const countriesList = getCountryList(preferredCountries, regions);
   const isInternational = format === 'INTERNATIONAL';
@@ -154,7 +155,7 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
         placeholder={placeholder}
         disabled={disabled}
         ref={phoneInput}
-        maxLength={maxLength}
+        maxLength={maxLength === undefined ? 21 : maxLength}
         onFocus={onFocus}
         onBlur={onBlur}
       />
@@ -165,13 +166,13 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
               return null;
             }
 
+            const isActive = c?.iso2 === country?.iso2;
+
             return (
               <li
                 key={c?.iso2}
-                className={cx('country-list-item', {
-                  'active-country': c?.iso2 === country?.iso2,
-                })}
-                ref={c?.iso2 === country?.iso2 ? activeCountry : null}
+                className={cx('country-list-item', { 'active-country': isActive })}
+                ref={isActive ? activeCountry : null}
                 onClick={handleSelect(c?.iso2 as CountryCode)}
                 role="presentation"
               >

@@ -1,6 +1,7 @@
 /// <reference types="vite-plus/test" />
 
-import react from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { defineConfig, lazyPlugins } from 'vite-plus';
@@ -314,7 +315,7 @@ export default defineConfig({
     ],
     ignorePatterns: [],
   },
-  plugins: lazyPlugins(() => [react()]),
+  plugins: lazyPlugins(() => [react(), babel({ presets: [reactCompilerPreset()] })]),
 
   pack: {
     entry: ['src/index.ts'],
@@ -347,7 +348,7 @@ export default defineConfig({
     },
 
     rolldownOptions: {
-      external: [...peerDeps, ...deps, 'react/jsx-runtime'],
+      external: [...peerDeps, ...deps, 'react/jsx-runtime', 'react/compiler-runtime'],
 
       output: {
         globals: {
