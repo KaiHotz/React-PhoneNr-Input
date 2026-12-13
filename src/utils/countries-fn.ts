@@ -1,4 +1,4 @@
-import type { CountryCode } from 'libphonenumber-js';
+import { AsYouType, type CountryCode } from 'libphonenumber-js';
 
 import type { ICountry, Region } from '../types';
 import { allCountries } from './allCountries';
@@ -29,7 +29,14 @@ const matchDialCode = (digits: string) => {
   return undefined;
 };
 
-export const getCountryByDialCode = (phoneNumber: string) => matchDialCode(internationalDigits(phoneNumber));
+export const getCountryByDialCode = (input: string | AsYouType) => {
+  const formatter = typeof input === 'string' ? new AsYouType() : input;
+  if (typeof input === 'string') {
+    formatter.input(internationalDigits(input));
+  }
+
+  return findCountryByCode(formatter.getCountry()) ?? matchDialCode(formatter.getChars());
+};
 
 const inRegions = (regions: Region[] | Region) => {
   const requested = typeof regions === 'string' ? [regions] : regions;

@@ -70,6 +70,7 @@ export interface IPhoneNumberState {
 }
 
 export interface IUsePhoneInputProps {
+  maxLength?: number;
   format: NumberFormat;
   initialCountry?: ICountry;
   initialValue?: PhoneNumber;

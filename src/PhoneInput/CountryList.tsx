@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useCallback, useState } from 'react';
 
 import cx from 'clsx';
 import type { CountryCode } from 'libphonenumber-js';
@@ -20,12 +20,23 @@ interface CountryListProps {
 }
 
 const focusOption = (button: HTMLButtonElement | null) => {
-  button?.focus();
+  button?.focus({ preventScroll: true });
 };
 
-export function CountryList({ id, countries, selected, onSelect, onDismiss, onEscape }: CountryListProps) {
-  const [firstRow, setFirstRow] = useState(0);
+export const CountryList = ({ id, countries, selected, onSelect, onDismiss, onEscape }: CountryListProps) => {
   const [focused, setFocused] = useState(() => (selected ? Math.max(0, countries.indexOf(selected)) : 0));
+  const [initialRow] = useState(() =>
+    Math.max(0, Math.min(focused - Math.floor(visibleRows / 2), countries.length - visibleRows)),
+  );
+  const [firstRow, setFirstRow] = useState(initialRow);
+  const positionList = useCallback(
+    (viewport: HTMLDivElement | null) => {
+      if (viewport) {
+        viewport.scrollTop = initialRow * rowHeight;
+      }
+    },
+    [initialRow],
+  );
   const last = countries.length - 1;
   const active = Math.min(focused, last);
   const start = Math.max(0, firstRow - overscan);
@@ -44,30 +55,54 @@ export function CountryList({ id, countries, selected, onSelect, onDismiss, onEs
   }
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const viewport = event.currentTarget.closest('.country-list');
+    if (!viewport) {
+      return;
+    }
+
+    let target = active;
     switch (event.key) {
       case 'ArrowDown':
-        setFocused(Math.min(last, active + 1));
+        target = Math.min(last, active + 1);
         break;
       case 'ArrowUp':
-        setFocused(Math.max(0, active - 1));
+        target = Math.max(0, active - 1);
         break;
       case 'Home':
-        setFocused(0);
+        target = 0;
         break;
       case 'End':
-        setFocused(last);
+        target = last;
         break;
       case 'Escape':
+        event.preventDefault();
         onEscape();
+
+        return;
+      case 'Enter':
+      case ' ':
         break;
       default:
         return;
     }
+
+    const top = target * rowHeight;
+    const height = viewport.clientHeight || visibleRows * rowHeight;
+    const scrollTop = Math.max(top + rowHeight - height, Math.min(top, viewport.scrollTop));
+    // Reveal an offscreen focused row before allowing keyboard selection.
+    if ((event.key === 'Enter' || event.key === ' ') && scrollTop === viewport.scrollTop) {
+      return;
+    }
     event.preventDefault();
+    viewport.scrollTop = scrollTop;
+    setFirstRow(Math.floor(viewport.scrollTop / rowHeight));
+    setFocused(target);
   };
 
   return (
     <div
+      ref={positionList}
+      tabIndex={-1}
       className="country-list"
       style={{ maxHeight: visibleRows * rowHeight }}
       onScroll={(event) => setFirstRow(Math.floor(event.currentTarget.scrollTop / rowHeight))}
@@ -108,4 +143,4 @@ export function CountryList({ id, countries, selected, onSelect, onDismiss, onEs
       </ul>
     </div>
   );
-}
+};

@@ -1,16 +1,18 @@
-import { type FC, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type FC, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import type { CountryCode } from 'libphonenumber-js';
 import { ReactCountryFlag } from 'react-country-flag';
 
+import { useCountryOptions } from '../hooks/useCountryOptions';
 import type { IPhoneInputProps, PhoneNumber } from '../types';
-import { getCountryOptions, useMobilePicker, usePhonenumber } from '../utils';
+import { useMobilePicker, usePhonenumber } from '../utils';
+import { formattedCaret } from '../utils/phone-number';
 import { CountryList } from './CountryList';
 import './styles.scss';
 
 export const PhoneInput: FC<IPhoneInputProps> = ({
   className,
-  maxLength,
+  maxLength: lengthLimit,
   defaultCountry,
   preferredCountries,
   regions,
@@ -25,17 +27,27 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
   onBlur,
   ...rest
 }) => {
+  const maxLength = lengthLimit ?? 21;
   const format = inputFormat === undefined ? 'INTERNATIONAL' : inputFormat;
-  const { options: countriesList, initialCountry } = useMemo(
-    () => getCountryOptions(defaultCountry, preferredCountries, regions),
-    [defaultCountry, preferredCountries, regions],
-  );
+  const { options: countriesList, initialCountry } = useCountryOptions(defaultCountry, preferredCountries, regions);
   const isInternational = format === 'INTERNATIONAL';
   const isMobile = useMobilePicker();
+  const mobileOptions = useMemo(
+    () =>
+      isMobile && isInternational
+        ? countriesList.map((item) => (
+            <option key={item.iso2} value={item.iso2}>
+              {item.name}
+            </option>
+          ))
+        : null,
+    [countriesList, isInternational, isMobile],
+  );
   const { country, phoneNumber, onSelect, onInputChange } = usePhonenumber({
     initialValue,
     initialCountry,
     format,
+    maxLength,
   });
   const phoneInput = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -44,6 +56,10 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
   const pickerDisabled = disabled || readOnly || !countriesList.length;
   const open = expanded && !pickerDisabled && isInternational && !isMobile;
   const lastChange = useRef<PhoneNumber | undefined>(undefined);
+
+  if (expanded && !open) {
+    setExpanded(false);
+  }
 
   useEffect(() => {
     const previous = lastChange.current;
@@ -67,6 +83,35 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
     }
     onChange(lastChange.current);
   }, [country, phoneNumber, withCountryMeta, onChange]);
+
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const { value, selectionStart } = input;
+    const formatted = onInputChange(value);
+    if (selectionStart === null || formatted === value) {
+      return;
+    }
+    if (formatted === undefined) {
+      // Restore the rejected edit before React resets the controlled value and caret.
+      const end = Math.max(0, phoneNumber.length - (value.length - selectionStart));
+      let start = 0;
+      while (start < end && start < selectionStart && value[start] === phoneNumber[start]) {
+        start++;
+      }
+      input.value = phoneNumber;
+      input.setSelectionRange(start, end);
+
+      return;
+    }
+    if (selectionStart === value.length) {
+      return;
+    }
+
+    const caret = formattedCaret(value, selectionStart, formatted);
+    // Apply both together so React's controlled input update won't move the caret to the end.
+    input.value = formatted;
+    input.setSelectionRange(caret, caret);
+  };
 
   const selectCountry = (code: CountryCode) => {
     setExpanded(false);
@@ -115,11 +160,7 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
                   {country.name}
                 </option>
               )}
-              {countriesList.map((item) => (
-                <option key={item.iso2} value={item.iso2}>
-                  {item.name}
-                </option>
-              ))}
+              {mobileOptions}
             </select>
           </div>
         ) : (
@@ -158,12 +199,12 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
         className={className}
         type="tel"
         value={phoneNumber}
-        onChange={readOnly || disabled ? undefined : (event) => onInputChange(event.target.value)}
+        onChange={readOnly || disabled ? undefined : handleInputChange}
         readOnly={readOnly}
         placeholder={placeholder}
         disabled={disabled}
         ref={phoneInput}
-        maxLength={maxLength === undefined ? 21 : maxLength}
+        maxLength={maxLength}
         onFocus={onFocus}
         onBlur={onBlur}
       />
