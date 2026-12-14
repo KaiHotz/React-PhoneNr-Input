@@ -1,6 +1,6 @@
 # Changelog
 
-## [4.0.6](https://github.com/KaiHotz/React-PhoneNr-Input/pull/47) — Unreleased
+## [4.0.6](https://github.com/KaiHotz/React-PhoneNr-Input/pull/47)
 
 ### Fixed
 
