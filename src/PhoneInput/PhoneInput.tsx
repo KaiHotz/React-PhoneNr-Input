@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FC, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type ClipboardEvent, type FC, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import type { CountryCode } from 'libphonenumber-js';
 import { ReactCountryFlag } from 'react-country-flag';
@@ -6,7 +6,7 @@ import { ReactCountryFlag } from 'react-country-flag';
 import { useCountryOptions } from '../hooks/useCountryOptions';
 import type { IPhoneInputProps, PhoneNumber } from '../types';
 import { useMobilePicker, usePhonenumber } from '../utils';
-import { formattedCaret } from '../utils/phone-number';
+import { formattedCaret, internationalPrefix } from '../utils/phone-number';
 import { CountryList } from './CountryList';
 import './styles.scss';
 
@@ -25,12 +25,18 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
   placeholder,
   onFocus,
   onBlur,
+  onPaste,
   ...rest
 }) => {
   const maxLength = lengthLimit ?? 21;
   const format = inputFormat === undefined ? 'INTERNATIONAL' : inputFormat;
-  const { options: countriesList, initialCountry } = useCountryOptions(defaultCountry, preferredCountries, regions);
   const isInternational = format === 'INTERNATIONAL';
+  const { options: countriesList, initialCountry } = useCountryOptions(
+    defaultCountry,
+    preferredCountries,
+    regions,
+    isInternational ? maxLength : undefined,
+  );
   const isMobile = useMobilePicker();
   const mobileOptions = useMemo(
     () =>
@@ -87,7 +93,9 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const { value, selectionStart } = input;
-    const formatted = onInputChange(value);
+    const { data, inputType } = event.nativeEvent as InputEvent;
+    const operation = inputType?.startsWith('delete') ? 'delete' : data === value ? 'replace' : 'insert';
+    const formatted = onInputChange(value, operation);
     if (selectionStart === null || formatted === value) {
       return;
     }
@@ -111,6 +119,41 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
     // Apply both together so React's controlled input update won't move the caret to the end.
     input.value = formatted;
     input.setSelectionRange(caret, caret);
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    onPaste?.(event);
+    if (event.defaultPrevented || disabled || readOnly) {
+      return;
+    }
+
+    const input = event.currentTarget;
+    const clipboard = event.clipboardData.getData('text/plain');
+    const text = clipboard.trim();
+    if (!text) {
+      return;
+    }
+
+    const start = input.selectionStart ?? phoneNumber.length;
+    const end = input.selectionEnd ?? start;
+    const prefixOnly = phoneNumber === '+' || phoneNumber.replaceAll(' ', '') === country?.dialCode;
+    const replacePrefix = prefixOnly && internationalPrefix.test(text);
+    const fullSelection = start === 0 && end === phoneNumber.length;
+    const exceedsLimit = phoneNumber.length - (end - start) + clipboard.length > maxLength;
+    if (!replacePrefix && !exceedsLimit && (isInternational || !fullSelection)) {
+      return;
+    }
+
+    // Intercept before the browser truncates the clipboard or appends a second prefix.
+    event.preventDefault();
+    const replaceAll = fullSelection || replacePrefix;
+    const value = replaceAll ? text : phoneNumber.slice(0, start) + text + phoneNumber.slice(end);
+    const formatted = onInputChange(value, replaceAll ? 'replace' : 'insert');
+    if (formatted !== undefined) {
+      const caret = replaceAll ? formatted.length : formattedCaret(value, start + text.length, formatted);
+      input.value = formatted;
+      input.setSelectionRange(caret, caret);
+    }
   };
 
   const selectCountry = (code: CountryCode) => {
@@ -205,6 +248,7 @@ export const PhoneInput: FC<IPhoneInputProps> = ({
         disabled={disabled}
         ref={phoneInput}
         maxLength={maxLength}
+        onPaste={handlePaste}
         onFocus={onFocus}
         onBlur={onBlur}
       />

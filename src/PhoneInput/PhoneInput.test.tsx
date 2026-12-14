@@ -403,3 +403,176 @@ describe('country and input transitions', () => {
     expect(screen.getByRole('textbox')).not.toHaveFocus();
   });
 });
+
+describe('pasting, replacing and reformatting numbers', () => {
+  it.each(['+49 176 12345678', '0049 176 12345678'])('replaces a prefilled calling code with %s', async (number) => {
+    const session = user.setup();
+    render(<PhoneInput {...baseProps} defaultCountry="DE" />);
+    const input = screen.getByRole('textbox');
+    await session.click(input);
+    await session.paste(number);
+    expect(input).toHaveValue('+49 176 12345678');
+  });
+
+  it('fits a formatted paste before the browser can truncate digits', async () => {
+    const session = user.setup();
+    render(<PhoneInput {...baseProps} maxLength={12} defaultCountry="DE" />);
+    const input = screen.getByRole('textbox');
+    await session.click(input);
+    await session.paste('+1 415 555 2671');
+    expect(input).toHaveValue('+14155552671');
+  });
+
+  it('rejects a paste that cannot fit without losing digits', async () => {
+    const session = user.setup();
+    render(<PhoneInput {...baseProps} maxLength={10} defaultCountry="DE" />);
+    const input = screen.getByRole('textbox');
+    await session.click(input);
+    await session.paste('+1 415 555 2671');
+    expect(input).toHaveValue('+49');
+  });
+
+  it('keeps the unselected suffix and caret when pasting into a formatted number', async () => {
+    const session = user.setup();
+    render(<PhoneInput {...baseProps} initialValue="+14155552671" maxLength={12} />);
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    await session.click(input);
+    input.setSelectionRange(2, 5);
+    await session.paste('(416)');
+    expect(input).toHaveValue('+14165552671');
+    expect(input.selectionStart).toBe(5);
+  });
+
+  it('respects a consumer cancelling paste', async () => {
+    const session = user.setup();
+    render(<PhoneInput {...baseProps} defaultCountry="DE" onPaste={(event) => event.preventDefault()} />);
+    const input = screen.getByRole('textbox');
+    await session.click(input);
+    await session.paste('+14155552671');
+    expect(input).toHaveValue('+49');
+  });
+
+  it('preserves edits when switching formats in either direction', () => {
+    const { rerender } = render(<PhoneInput {...baseProps} defaultCountry="US" />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: '+442079460018' } });
+    rerender(<PhoneInput {...baseProps} defaultCountry="US" format="NATIONAL" />);
+    expect(input).toHaveValue('020 7946 0018');
+    fireEvent.change(input, { target: { value: '020 7946 0019' } });
+    rerender(<PhoneInput {...baseProps} defaultCountry="US" />);
+    expect(input).toHaveValue('+44 20 7946 0019');
+  });
+
+  it.each(['type', 'paste'])(
+    'uses the default country when replacing the entire foreign number by %s',
+    async (method) => {
+      const session = user.setup();
+      const onChange = vi.fn();
+      render(<PhoneInput format="NATIONAL" defaultCountry="US" withCountryMeta onChange={onChange} />);
+      const input = screen.getByRole<HTMLInputElement>('textbox');
+      fireEvent.change(input, { target: { value: '+442079460018' } });
+      await session.click(input);
+      input.select();
+      if (method === 'type') {
+        await session.keyboard('4155552671');
+      } else {
+        await session.paste('4155552671');
+      }
+      expect(onChange).toHaveBeenLastCalledWith({
+        phoneNumber: '(415) 555-2671',
+        country: expect.objectContaining({ iso2: 'US' }),
+      });
+    },
+  );
+
+  it('detects Canadian area codes when typing locally with a US default', async () => {
+    const session = user.setup();
+    const onChange = vi.fn();
+    render(<PhoneInput format="NATIONAL" defaultCountry="US" withCountryMeta onChange={onChange} />);
+    await session.type(screen.getByRole('textbox'), '4165550123');
+    expect(onChange).toHaveBeenLastCalledWith({
+      phoneNumber: '(416) 555-0123',
+      country: expect.objectContaining({ iso2: 'CA' }),
+    });
+  });
+
+  it('keeps the international prefix when only the plus sign is deleted', async () => {
+    const session = user.setup();
+    render(<PhoneInput {...baseProps} initialValue="+14155552671" />);
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    await session.click(input);
+    input.setSelectionRange(0, 1);
+    await session.keyboard('{Backspace}');
+    expect(input).toHaveValue('+1 415 555 2671');
+    await session.clear(input);
+    expect(input).toHaveValue('');
+  });
+});
+
+describe('length limits and country context', () => {
+  it('restores a partial local number without interpreting its area code as a calling code', () => {
+    const onChange = vi.fn();
+    render(
+      <PhoneInput
+        initialValue={{ phoneNumber: '(415)', country: { iso2: 'US', name: 'United States' } }}
+        withCountryMeta
+        onChange={onChange}
+      />,
+    );
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({
+      phoneNumber: '+1 415',
+      country: expect.objectContaining({ iso2: 'US' }),
+    });
+  });
+
+  it('rejects a shorter oversized paste over a saved number but still allows deletion', async () => {
+    const session = user.setup();
+    render(<PhoneInput {...baseProps} initialValue="+14155552671" maxLength={5} />);
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    await session.click(input);
+    input.select();
+    await session.paste('+442079460018');
+    expect(input).toHaveValue('+1 415 555 2671');
+    input.setSelectionRange(15, 15);
+    await session.keyboard('{Backspace}');
+    expect(input).toHaveValue('+1 415 555 267');
+  });
+
+  it.each(['desktop', 'iPhone'])('offers only prefixes that fit the limit on %s', async (device) => {
+    const agent = vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(device);
+    try {
+      render(<PhoneInput {...baseProps} preferredCountries={['ZW', 'DE']} maxLength={3} />);
+      expect(screen.getByRole('textbox')).toHaveValue('+49');
+      if (device === 'desktop') {
+        await user.click(screen.getByRole('button'));
+      }
+      expect(screen.queryByText(/Zimbabwe/)).not.toBeInTheDocument();
+      expect(screen.getByText(/Germany/)).toBeInTheDocument();
+    } finally {
+      agent.mockRestore();
+    }
+  });
+
+  it('hides the selected prefix in national mode and keeps the selected country for new digits', async () => {
+    const session = user.setup();
+    const { rerender } = render(<PhoneInput {...baseProps} defaultCountry="US" />);
+    await session.click(screen.getByRole('button'));
+    await session.keyboard('{End}{Enter}');
+    expect(screen.getByRole('textbox')).toHaveValue('+263');
+    rerender(<PhoneInput {...baseProps} defaultCountry="US" format="NATIONAL" />);
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveValue('');
+    await session.type(input, '0712345678');
+    expect(input).toHaveValue('071 234 5678');
+    rerender(<PhoneInput {...baseProps} defaultCountry="US" />);
+    expect(input).toHaveValue('+263 71 234 5678');
+  });
+
+  it('keeps untouched defaults responsive after ignored whitespace', async () => {
+    const session = user.setup();
+    const { rerender } = render(<PhoneInput {...baseProps} defaultCountry="DE" />);
+    await session.type(screen.getByRole('textbox'), '   ');
+    rerender(<PhoneInput {...baseProps} defaultCountry="GB" />);
+    expect(screen.getByRole('textbox')).toHaveValue('+44');
+  });
+});

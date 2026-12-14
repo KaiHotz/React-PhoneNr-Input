@@ -10,7 +10,7 @@ export interface NumberEdit {
 }
 
 const phoneCharacters = /^[+\d ().-]*$/;
-const internationalPrefix = /^(?:\+|00)/;
+export const internationalPrefix = /^(?:\+|00)/;
 const digitsOf = (value: string) => value.replace(/\D/g, '');
 const normalizeSpaces = (value: string) => value.replace(/\s/gu, ' ').trim();
 
@@ -27,7 +27,11 @@ export const resolveNumber = (input: string, format: NumberFormat, current?: ICo
   const formatted = formatter.input(raw);
 
   if (!international) {
-    return { raw, phoneNumber: formatted, country: current ?? findCountryByCode(formatter.getCountry()) };
+    // The formatter's default country can differ from the number's actual territory.
+    const parsed = formatter.getNumber();
+    const detected = parsed?.isPossible() ? findCountryByCode(parsed.country) : undefined;
+
+    return { raw, phoneNumber: formatted, country: detected ?? current ?? findCountryByCode(formatter.getCountry()) };
   }
 
   const detected = getCountryByDialCode(formatter);
@@ -35,6 +39,22 @@ export const resolveNumber = (input: string, format: NumberFormat, current?: ICo
   const parsed = format === 'NATIONAL' ? formatter.getNumber() : undefined;
 
   return { raw, phoneNumber: parsed?.isPossible() ? parsed.formatNational() : formatted, country };
+};
+
+export const changeFormat = ({ raw, country }: Pick<NumberEdit, 'raw' | 'country'>, format: NumberFormat): NumberEdit => {
+  if (format === 'NATIONAL' && raw === country?.dialCode) {
+    return { raw, country, phoneNumber: '' };
+  }
+  if (format === 'NATIONAL' || !country || !raw || raw.startsWith('+') || !phoneCharacters.test(raw)) {
+    return resolveNumber(raw, format, country);
+  }
+
+  // Keep the local source for round trips, including an unfinished trunk prefix.
+  const formatter = new AsYouType(country.iso2);
+  formatter.input(raw);
+  const international = formatter.getNumber()?.number ?? country.dialCode + raw;
+
+  return { ...resolveNumber(international, format, country), raw };
 };
 
 export const resolveInitialNumber = (input: string, format: NumberFormat, savedCountry?: ICountry, fallback?: ICountry): NumberEdit => {
@@ -49,9 +69,20 @@ export const resolveInitialNumber = (input: string, format: NumberFormat, savedC
         country: savedCountry ?? findCountryByCode(parsed.country) ?? fallback,
       };
     }
+
+    // Partial local digits still belong to the supplied country.
+    return changeFormat({ raw: digitsOf(value), country }, format);
   }
 
-  return resolveNumber(value, format, country);
+  const result = resolveNumber(value, format, country);
+  if (format === 'NATIONAL' && result.raw === result.country?.dialCode) {
+    result.phoneNumber = '';
+  }
+  if (savedCountry && format === 'NATIONAL' && !internationalPrefix.test(value)) {
+    result.country = savedCountry;
+  }
+
+  return result;
 };
 
 export const editNumber = (
@@ -72,13 +103,13 @@ export const editNumber = (
   }
 
   // Keep a deleted separator out of the display without losing the underlying digits.
-  if (deleting && digitsOf(value) === digitsOf(phoneNumber)) {
+  if (deleting && value.startsWith('+') === phoneNumber.startsWith('+') && digitsOf(value) === digitsOf(phoneNumber)) {
     return { raw, phoneNumber: value, country };
   }
 
   // A possible national number can still be a prefix of a longer valid number.
   // Keep appending to the international source even after displaying a local prefix.
-  if (format === 'NATIONAL' && raw.startsWith('+') && value.startsWith(phoneNumber) && !phoneNumber.startsWith('+')) {
+  if (format === 'NATIONAL' && phoneNumber && raw.startsWith('+') && value.startsWith(phoneNumber) && !phoneNumber.startsWith('+')) {
     return resolveNumber(raw + value.slice(phoneNumber.length), format, country);
   }
 

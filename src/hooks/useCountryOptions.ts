@@ -18,9 +18,14 @@ const useFilterValues = <T extends string>(values?: T[] | T) => {
   }, [key]);
 };
 
-export const useCountryOptions = (defaultCountry?: CountryCode, preferredCountries?: CountryCode[], regions?: Region | Region[]) => {
+export const useCountryOptions = (
+  defaultCountry?: CountryCode,
+  preferredCountries?: CountryCode[],
+  regions?: Region | Region[],
+  limit?: number,
+) => {
   const preferred = useFilterValues(preferredCountries);
   const regionFilter = useFilterValues(regions);
 
-  return useMemo(() => getCountryOptions(defaultCountry, preferred, regionFilter), [defaultCountry, preferred, regionFilter]);
+  return useMemo(() => getCountryOptions(defaultCountry, preferred, regionFilter, limit), [defaultCountry, preferred, regionFilter, limit]);
 };

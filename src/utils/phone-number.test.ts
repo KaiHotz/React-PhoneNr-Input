@@ -3,7 +3,7 @@ import examples from 'libphonenumber-js/examples.mobile.json';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { getCountryList } from './countries-fn';
-import { editNumber, resolveInitialNumber, resolveNumber } from './phone-number';
+import { changeFormat, editNumber, resolveInitialNumber, resolveNumber } from './phone-number';
 
 describe.each(['NATIONAL', 'INTERNATIONAL'] as const)('%s numbers', (format) => {
   it.each(getCountryList())('supports typing, pasting and erasing a $iso2 mobile number', (country) => {
@@ -53,4 +53,15 @@ it('accepts pasted nonbreaking spaces and detects Guernsey on the shared UK pref
   const state = editNumber('+44\u00a07781\u202f123456', resolveNumber('', 'INTERNATIONAL'), 'INTERNATIONAL');
   expect(state?.raw).toBe('+447781123456');
   expect(state?.country?.iso2).toBe('GG');
+});
+
+it.each(getCountryList())('round trips national and international edits for $iso2', (country) => {
+  const example = getExampleNumber(country.iso2, examples)!;
+  const local = resolveNumber(example.formatNational(), 'NATIONAL', country);
+  const international = changeFormat(local, 'INTERNATIONAL');
+  expect(international.phoneNumber).toBe(example.formatInternational());
+  expect(changeFormat(international, 'NATIONAL').phoneNumber).toBe(example.formatNational());
+
+  const explicit = resolveNumber(example.number, 'INTERNATIONAL');
+  expect(changeFormat(changeFormat(explicit, 'NATIONAL'), 'INTERNATIONAL').phoneNumber).toBe(example.formatInternational());
 });

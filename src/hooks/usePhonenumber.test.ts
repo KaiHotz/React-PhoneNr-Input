@@ -80,3 +80,26 @@ describe('country resolution', () => {
     expect(result.current.country?.iso2).toBe('US');
   });
 });
+
+it('skips dispatch for edits that normalize to the same number', () => {
+  let renders = 0;
+  const { result } = renderHook(() => {
+    renders++;
+
+    return usePhonenumber({ format: 'INTERNATIONAL', initialValue: '+49' });
+  });
+  const before = renders;
+  act(() => {
+    result.current.onInputChange('+49 ');
+    result.current.onInputChange('+49-');
+  });
+  expect(renders).toBe(before);
+});
+
+it('rejects a country selection that would exceed the input limit', () => {
+  const { result } = renderHook(() => usePhonenumber({ format: 'INTERNATIONAL', maxLength: 3 }));
+  act(() => result.current.onSelect('ZW'));
+  expect(result.current.phoneNumber).toBe('');
+  act(() => result.current.onSelect('DE'));
+  expect(result.current.phoneNumber).toBe('+49');
+});

@@ -52,8 +52,16 @@ export const getCountryList = (preferredCountries?: CountryCode[], regions?: Reg
   return regions ? countries.filter(inRegions(regions)) : countries;
 };
 
-export const getCountryOptions = (defaultCountry?: CountryCode, preferredCountries?: CountryCode[], regions?: Region | Region[]) => {
-  const options = getCountryList(preferredCountries, regions);
+export const fitsDialCode = (country: ICountry, limit: number) => country.dialCode.length <= limit;
+
+export const getCountryOptions = (
+  defaultCountry?: CountryCode,
+  preferredCountries?: CountryCode[],
+  regions?: Region | Region[],
+  limit = Infinity,
+) => {
+  const list = getCountryList(preferredCountries, regions);
+  const options = limit >= longestCode ? list : list.filter((country) => fitsDialCode(country, limit));
   const initialCountry = defaultCountry ? findCountryByCode(defaultCountry) : preferredCountries || regions ? options[0] : undefined;
 
   return { options, initialCountry };
