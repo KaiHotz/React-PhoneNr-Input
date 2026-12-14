@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useCallback, useState } from 'react';
+import { type KeyboardEvent, memo, useCallback, useState } from 'react';
 
 import cx from 'clsx';
 import type { CountryCode } from 'libphonenumber-js';
@@ -22,6 +22,42 @@ interface CountryListProps {
 const focusOption = (button: HTMLButtonElement | null) => {
   button?.focus({ preventScroll: true });
 };
+
+interface CountryRowProps {
+  item: ICountry;
+  index: number;
+  count: number;
+  active: boolean;
+  selected: boolean;
+  onSelect: CountryListProps['onSelect'];
+  onNavigate: (event: KeyboardEvent<HTMLButtonElement>, index: number) => void;
+  onDismiss: CountryListProps['onDismiss'];
+}
+
+const CountryRow = memo(
+  ({ item, index, count, active, selected, onSelect, onNavigate, onDismiss }: CountryRowProps) => (
+    <li aria-posinset={index + 1} aria-setsize={count} style={{ top: index * rowHeight, height: rowHeight }}>
+      <button
+        ref={active ? focusOption : undefined}
+        type="button"
+        tabIndex={-1}
+        aria-current={selected}
+        className={cx('country-list-item', { 'active-country': selected })}
+        onMouseDown={(event) => event.preventDefault()}
+        onKeyDown={(event) => onNavigate(event, index)}
+        onBlur={(event) => {
+          if (!event.currentTarget.closest('ul')?.contains(event.relatedTarget)) {
+            onDismiss();
+          }
+        }}
+        onClick={() => onSelect(item.iso2)}
+      >
+        <ReactCountryFlag countryCode={item.iso2} svg alt="" style={{ width: '20px', height: '20px' }} />
+        <span title={item.name}>{`(${item.dialCode}) ${item.name}`}</span>
+      </button>
+    </li>
+  ),
+);
 
 export const CountryList = ({ id, countries, selected, onSelect, onDismiss, onEscape }: CountryListProps) => {
   const [focused, setFocused] = useState(() => (selected ? Math.max(0, countries.indexOf(selected)) : 0));
@@ -54,50 +90,53 @@ export const CountryList = ({ id, countries, selected, onSelect, onDismiss, onEs
     rows.push(active);
   }
 
-  const navigate = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const viewport = event.currentTarget.closest('.country-list');
-    if (!viewport) {
-      return;
-    }
-
-    let target = active;
-    switch (event.key) {
-      case 'ArrowDown':
-        target = Math.min(last, active + 1);
-        break;
-      case 'ArrowUp':
-        target = Math.max(0, active - 1);
-        break;
-      case 'Home':
-        target = 0;
-        break;
-      case 'End':
-        target = last;
-        break;
-      case 'Escape':
-        event.preventDefault();
-        onEscape();
-
+  const navigate = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+      const viewport = event.currentTarget.closest('.country-list');
+      if (!viewport) {
         return;
-      case 'Enter':
-      case ' ':
-        break;
-      default:
-        return;
-    }
+      }
 
-    const top = target * rowHeight;
-    const height = viewport.clientHeight || visibleRows * rowHeight;
-    const scrollTop = Math.max(top + rowHeight - height, Math.min(top, viewport.scrollTop));
-    // Reveal an offscreen focused row before allowing keyboard selection.
-    if ((event.key === 'Enter' || event.key === ' ') && scrollTop === viewport.scrollTop) {
-      return;
-    }
-    event.preventDefault();
-    viewport.scrollTop = scrollTop;
-    setFirstRow(Math.floor(viewport.scrollTop / rowHeight));
-    setFocused(target);
-  };
+      let target = index;
+      switch (event.key) {
+        case 'ArrowDown':
+          target = Math.min(last, index + 1);
+          break;
+        case 'ArrowUp':
+          target = Math.max(0, index - 1);
+          break;
+        case 'Home':
+          target = 0;
+          break;
+        case 'End':
+          target = last;
+          break;
+        case 'Escape':
+          event.preventDefault();
+          onEscape();
+
+          return;
+        case 'Enter':
+        case ' ':
+          break;
+        default:
+          return;
+      }
+
+      const top = target * rowHeight;
+      const height = viewport.clientHeight || visibleRows * rowHeight;
+      const scrollTop = Math.max(top + rowHeight - height, Math.min(top, viewport.scrollTop));
+      // Reveal an offscreen focused row before allowing keyboard selection.
+      if ((event.key === 'Enter' || event.key === ' ') && scrollTop === viewport.scrollTop) {
+        return;
+      }
+      event.preventDefault();
+      viewport.scrollTop = scrollTop;
+      setFirstRow(Math.floor(viewport.scrollTop / rowHeight));
+      setFocused(target);
+    },
+    [last, onEscape],
+  );
 
   return (
     <div
@@ -108,38 +147,19 @@ export const CountryList = ({ id, countries, selected, onSelect, onDismiss, onEs
       onScroll={(event) => setFirstRow(Math.floor(event.currentTarget.scrollTop / rowHeight))}
     >
       <ul id={id} aria-label="Country" style={{ height: countries.length * rowHeight }}>
-        {rows.map((index) => {
-          const item = countries[index];
-          const current = item === selected;
-
-          return (
-            <li
-              key={item.iso2}
-              aria-posinset={index + 1}
-              aria-setsize={countries.length}
-              style={{ top: index * rowHeight, height: rowHeight }}
-            >
-              <button
-                ref={index === active ? focusOption : undefined}
-                type="button"
-                tabIndex={-1}
-                aria-current={current}
-                className={cx('country-list-item', { 'active-country': current })}
-                onMouseDown={(event) => event.preventDefault()}
-                onBlur={(event) => {
-                  if (!event.currentTarget.closest('ul')?.contains(event.relatedTarget)) {
-                    onDismiss();
-                  }
-                }}
-                onClick={() => onSelect(item.iso2)}
-                onKeyDown={navigate}
-              >
-                <ReactCountryFlag countryCode={item.iso2} svg alt="" style={{ width: '20px', height: '20px' }} />
-                <span title={item.name}>{`(${item.dialCode}) ${item.name}`}</span>
-              </button>
-            </li>
-          );
-        })}
+        {rows.map((index) => (
+          <CountryRow
+            key={countries[index].iso2}
+            item={countries[index]}
+            index={index}
+            count={countries.length}
+            active={index === active}
+            selected={countries[index] === selected}
+            onSelect={onSelect}
+            onNavigate={navigate}
+            onDismiss={onDismiss}
+          />
+        ))}
       </ul>
     </div>
   );

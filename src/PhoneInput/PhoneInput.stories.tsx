@@ -176,3 +176,25 @@ export const MidNumberEditing: Story = {
     await expect(args.onChange).toHaveBeenLastCalledWith('+1 415 555 2671');
   },
 };
+
+export const FormattedPaste: Story = {
+  args: { defaultCountry: 'DE', maxLength: 12 },
+  play: async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByRole('textbox');
+    await userEvent.click(input);
+    await userEvent.paste('+1 415 555 2671');
+    await expect(input).toHaveValue('+14155552671');
+    await expect(args.onChange).toHaveBeenLastCalledWith('+14155552671');
+  },
+};
+
+export const LimitedCallingCodes: Story = {
+  args: { preferredCountries: ['ZW', 'DE', 'US'], maxLength: 3 },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Germany/ }));
+    await expect(canvas.queryByRole('button', { name: /Zimbabwe/ })).not.toBeInTheDocument();
+    await userEvent.keyboard('{End}{Enter}');
+    await expect(canvas.getByRole('textbox')).toHaveValue('+1');
+    await expect(args.onChange).toHaveBeenLastCalledWith('+1');
+  },
+};
